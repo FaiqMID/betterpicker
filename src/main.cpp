@@ -51,14 +51,8 @@ class $modify(MyCCControlColourPicker, CCControlColourPicker) {
         TextInput* vlInput;
         CCLabelBMFont* vlLabel;
 
-        EventListener<SettingChangedFilterV3> m_colorSpaceSettingListener = {
-            [this](std::shared_ptr<SettingV3> setting) { return ListenerResult::Propagate; },
-            SettingChangedFilterV3(Mod::get(), "color-space")
-        };
-        EventListener<SettingChangedFilterV3> m_affectSliderSettingListener = {
-            [this](std::shared_ptr<SettingV3> setting) { return ListenerResult::Propagate; },
-            SettingChangedFilterV3(Mod::get(), "affect-slider")
-        };
+        ListenerHandle m_colorSpaceSettingListener;
+        ListenerHandle m_affectSliderSettingListener;
     };
 
     virtual bool init();
@@ -82,22 +76,14 @@ bool MyCCControlColourPicker::init() {
     getChildByType<CCControlSaturationBrightnessPicker>(0)->setVisible(false);
 
     m_fields->squareDrawThrottle = 0;
-    m_fields->m_colorSpaceSettingListener = {
-        [this](std::shared_ptr<SettingV3> setting) {
+    m_fields->m_colorSpaceSettingListener =
+        SettingChangedEventV3(Mod::get(), "color-space").listen([this](std::shared_ptr<SettingV3> setting) {
             setColorValue(m_rgb);
-
-            return ListenerResult::Propagate;
-        },
-        SettingChangedFilterV3(Mod::get(), "color-space")
-    };
-    m_fields->m_affectSliderSettingListener = {
-        [this](std::shared_ptr<SettingV3> setting) {
+        });
+    m_fields->m_affectSliderSettingListener =
+        SettingChangedEventV3(Mod::get(), "affect-slider").listen([this](std::shared_ptr<SettingV3> setting) {
             setColorValue(m_rgb);
-
-            return ListenerResult::Propagate;
-        },
-        SettingChangedFilterV3(Mod::get(), "affect-slider")
-    };
+        });
 
     m_fields->squareDraw = CCDrawNode::create();
     addChild(m_fields->squareDraw);
@@ -184,7 +170,7 @@ bool MyCCControlColourPicker::init() {
     btn->setPosition(65.0, -68.0);
     menu->addChild(btn);
     menu->setPosition(CCPoint(0, 0));
-    menu->setTouchPriority(CCTouchDispatcher::get()->getForcePrio() - 1);
+    menu->setTouchPriority(CCTouchDispatcher::get()->getTargetPrio() - 1);
 
     addChild(menu);
 
@@ -253,13 +239,13 @@ void MyCCControlColourPicker::setColorValue(ccColor3B const& v) {
     }
 
     m_fields->hsvl = currentConvInfo().fromRgb((float)v.r / 255.f, (float)v.g / 255.f, (float)v.b / 255.f);
-    if (isnan(m_fields->hsvl.x)) {
+    if (std::isnan(m_fields->hsvl.x)) {
         m_fields->hsvl.x = 0.0;
     }
-    if (isnan(m_fields->hsvl.y)) {
+    if (std::isnan(m_fields->hsvl.y)) {
         m_fields->hsvl.y = 0.0;
     }
-    if (isnan(m_fields->hsvl.z)) {
+    if (std::isnan(m_fields->hsvl.z)) {
         m_fields->hsvl.z = 0.0;
     }
     hsvlChanged(false, true);
